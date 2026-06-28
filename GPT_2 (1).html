@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Tracker</title>
+    <script src="https://unpkg.com/vue@3"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <h1>ตรวจสอบสถานะ Order</h1>
+        <input type="text" v-model="orderID" placeholder="กรุณากรอก Order_ID">
+        <button @click="fetchData">ค้นหา</button>
+        <div v-if="errorMessage" class="error">{{ errorMessage }}</div>
+        <div v-if="orderData" class="result">
+            <h2>ข้อมูล Order</h2>
+            <div><b>Name:</b> {{ orderData['Name'] }}</div>
+            <div><b>Work Name:</b> {{ orderData['Work Name'] }}</div>
+            <div><b>Job Status:</b> {{ orderData['Job Status'] }}</div>
+            <div v-for="step in processSteps" :key="step">
+                <div v-if="orderData[step]">
+                    <b>{{ step }}:</b>
+                    <img v-if="orderData[step] != 'ไม่พบไฟล์ที่เกี่ยวข้อง'" :src="generateImageUrl(orderData[step])" :alt="step" />
+                    <span v-else>{{ orderData[step] }}</span>
+                </div>
+            </div>
+            <div><b>Deadline:</b> {{ orderData['Deadline'] }}</div>
+            <div v-for="(value, key) in processSteps" :key="key">
+                <div v-if="orderData[key]">
+                    <b>{{ key }}:</b>
+                    <img
+                        v-if="orderData[key] != 'ไม่พบไฟล์ที่เกี่ยวข้อง'"
+                    :src="generateImageUrl(orderData[key])" alt="Process Image">
+                    <span v-else>{{ orderData[key] }}</span>
+                </div>
+                <div v-if="orderData[key + '_update']">
+                    <b>{{ key + '_update' }}:</b> {{ orderData[key + '_update'] }}
+                </div>
+            </div>
+            <div><b>QC&Packing:</b> {{ orderData['QC&Packing'] }}</div>
+            <div><b>QC&Packing_update:</b> {{ orderData['QC&Packing_update'] }}</div>
+        </div>
+    </div>
+
+    <script>
+        Vue.createApp({
+            data() {
+                return {
+                    orderID: '',
+                    orderData: null,
+                    errorMessage: null,
+                    processSteps: ['Preparing plate', 'Printing', 'Process_1', 'Process_2', 'Process_3', 'Process_4', 'Pick up'],
+                };
+            },
+            methods: {
+                fetchData() {
+                    if (!this.orderID) {
+                        this.errorMessage = 'กรุณากรอก Order_ID';
+                        return;
+                    }
+
+                    const apiUrl = `https://script.google.com/macros/s/AKfycbxBzQufad2jzZ-VfDnf0ZdIpi8L6HBl6Xq8LNl_RB7W8Tw7XXVD9mR_UBzCZ1rfm5N4gw/exec?Order_ID=${encodeURIComponent(this.orderID)}`;
+
+                    fetch(apiUrl)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.error) {
+                                this.errorMessage = data.error;
+                                this.orderData = null;
+                            } else {
+                                this.errorMessage = null;
+                                this.orderData = data.data;
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            this.errorMessage = 'ไม่สามารถเชื่อมต่อกับ API ได้';
+                        });
+                },
+                generateImageUrl(fileName) {
+                    return `https://lh3.googleusercontent.com/d/${fileName}`;
+                },
+            },
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
